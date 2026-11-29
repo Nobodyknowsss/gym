@@ -2,7 +2,13 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { addDays, DAY_NAMES, formatLongDate, fromDateKey, weekOf } from "@/lib/dates";
+import {
+  addDays,
+  DAY_NAMES,
+  formatLongDate,
+  fromDateKey,
+  weekOf,
+} from "@/lib/dates";
 import { db, type Completion } from "@/lib/db";
 import { formatWeight } from "@/lib/units";
 import { MenuScreen } from "./menu";
@@ -26,21 +32,45 @@ const countLabel = (count: number) =>
     ? "no workouts"
     : `${count} ${count === 1 ? "workout" : "workouts"}`;
 
+/** Reps are planned per set, so 3 sets of 10 count as 30 reps. */
+function totalsOf(rows: Completion[]) {
+  return rows.reduce(
+    (sum, row) => ({
+      workouts: sum.workouts + 1,
+      sets: sum.sets + row.sets,
+      reps: sum.reps + row.sets * row.reps,
+    }),
+    { workouts: 0, sets: 0, reps: 0 },
+  );
+}
+
+/** 12,345 in full, then 123K so it always fits. */
+const formatTotal = (value: number) =>
+  value < 100_000
+    ? value.toLocaleString("en-US")
+    : new Intl.NumberFormat("en-US", {
+        notation: "compact",
+        maximumFractionDigits: 1,
+      }).format(value);
+
+const plural = (value: number, word: string) =>
+  `${value.toLocaleString("en-US")} ${word}${value === 1 ? "" : "s"}`;
+
 export function WorkoutCalendar({ today }: { today: string }) {
   const thisWeek = weekOf(today);
   const start = addDays(thisWeek[0], -7 * (WEEKS - 1));
 
-  const byDate = useLiveQuery(async () => {
-    const rows = await db.completions
-      .where("date")
-      .between(start, today, true, true)
-      .toArray();
+  const data = useLiveQuery(async () => {
+    const rows = await db.completions.toArray();
     const groups = new Map<string, Completion[]>();
     for (const row of rows) {
+      if (row.date < start || row.date > today) continue;
       groups.set(row.date, [...(groups.get(row.date) ?? []), row]);
     }
-    return groups;
+    return { groups, totals: totalsOf(rows) };
   }, [start, today]);
+  const byDate = data?.groups;
+  const totals = data?.totals ?? totalsOf([]);
 
   const trained = [...(byDate?.keys() ?? [])];
   const inMonth = trained.filter((d) => d.slice(0, 7) === today.slice(0, 7));
@@ -58,6 +88,15 @@ export function WorkoutCalendar({ today }: { today: string }) {
         <Stat label="This month" value={inMonth.length} />
         <Stat label="Past year" value={trained.length} />
       </dl>
+
+      <h2 className="mb-3 mt-6 text-xl font-bold">All-time totals</h2>
+      <dl className="grid grid-cols-3 gap-3 max-[359px]:gap-2">
+        <Total label="Workouts" value={totals.workouts} />
+        <Total label="Sets" value={totals.sets} />
+        <Total label="Reps" value={totals.reps} />
+      </dl>
+
+      <h2 className="mb-3 mt-6 text-xl font-bold">Past year</h2>
       {byDate && <Grid start={start} today={today} byDate={byDate} />}
     </MenuScreen>
   );
@@ -69,9 +108,20 @@ function Stat({ label, value }: { label: string; value: number }) {
       <dt className="text-[13px] text-muted">{label}</dt>
       <dd className="text-2xl font-bold tabular-nums">
         {value}
-        <span className="ml-1 text-[13px] font-semibold text-muted">
+        <span className="ml-1 text-[13px] font-semibold text-muted max-[359px]:ml-0 max-[359px]:block">
           {value === 1 ? "day" : "days"}
         </span>
+      </dd>
+    </div>
+  );
+}
+
+function Total({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="surface flex flex-col-reverse rounded-3xl p-4 max-[359px]:p-3">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="text-2xl font-bold tabular-nums max-[389px]:text-xl max-[359px]:text-lg">
+        {formatTotal(value)}
       </dd>
     </div>
   );
@@ -116,12 +166,13 @@ function Grid({
   }
 
   const done = byDate.get(selected) ?? [];
+  const dayTotals = totalsOf(done);
 
   return (
     <>
       <section
         aria-label="Past year"
-        className="surface mt-3 rounded-[28px] p-4 max-[359px]:p-3"
+        className="surface rounded-[28px] p-4 max-[359px]:p-3"
       >
         <div className="flex">
           <div
@@ -210,22 +261,28 @@ function Grid({
         {done.length === 0 ? (
           <p className="mt-1 text-muted">No workouts done this day</p>
         ) : (
-          <ul className="mt-2 space-y-2">
-            {done.map((row) => (
-              <li
-                key={row.workoutId}
-                className="flex items-baseline justify-between gap-3"
-              >
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {row.name}
-                </span>
-                <span className="shrink-0 text-[15px] text-muted tabular-nums">
-                  {row.sets} × {row.reps} ·{" "}
-                  {formatWeight(row.weight, row.unit, row.unit)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="mt-1 text-[15px] text-accent">
+              {plural(dayTotals.workouts, "workout")} ·{" "}
+              {plural(dayTotals.sets, "set")} · {plural(dayTotals.reps, "rep")}
+            </p>
+            <ul className="mt-2 space-y-2">
+              {done.map((row) => (
+                <li
+                  key={row.workoutId}
+                  className="flex items-baseline justify-between gap-3"
+                >
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    {row.name}
+                  </span>
+                  <span className="shrink-0 text-[15px] text-muted tabular-nums">
+                    {row.sets} × {row.reps} ·{" "}
+                    {formatWeight(row.weight, row.unit, row.unit)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
     </>

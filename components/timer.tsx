@@ -2,6 +2,15 @@
 
 import { useEffect, useState } from "react";
 import {
+  ALARM_SOUNDS,
+  ALERT_MODES,
+  canVibrate,
+  setAlarmSound,
+  setAlertMode,
+  useAlarmSound,
+  useAlertMode,
+} from "@/lib/alarm";
+import {
   formatSeconds,
   pauseTimer,
   resetTimer,
@@ -107,22 +116,15 @@ export function Timer({ today }: { today: string }) {
           <>
             <div className="mt-5 grid grid-cols-3 gap-2">
               {PRESETS.map((preset) => (
-                <button
+                <Choice
                   key={preset}
-                  type="button"
-                  aria-pressed={chosen === preset}
-                  onClick={() => {
+                  label={formatSeconds(preset)}
+                  selected={chosen === preset}
+                  onSelect={() => {
                     setMinutes(String(Math.floor(preset / 60)));
                     setSeconds(String(preset % 60));
                   }}
-                  className={`min-h-12 rounded-full border font-semibold tabular-nums transition-colors duration-200 ${
-                    chosen === preset
-                      ? "border-white bg-white text-bg"
-                      : "border-line bg-card"
-                  }`}
-                >
-                  {formatSeconds(preset)}
-                </button>
+                />
               ))}
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -159,8 +161,82 @@ export function Timer({ today }: { today: string }) {
             </button>
           </>
         )}
+        <AlarmOptions />
       </div>
     </MenuScreen>
+  );
+}
+
+function AlarmOptions() {
+  const mode = useAlertMode();
+  const sound = useAlarmSound();
+
+  return (
+    <section className="mt-8">
+      <h2 className="text-xl font-bold">When time is up</h2>
+      <div
+        role="group"
+        aria-label="When time is up"
+        className="mt-3 grid grid-cols-3 gap-2"
+      >
+        {ALERT_MODES.map(({ id, name }) => (
+          <Choice
+            key={id}
+            label={name}
+            selected={id === mode}
+            onSelect={() => setAlertMode(id)}
+          />
+        ))}
+      </div>
+      {mode !== "sound" && !canVibrate() && (
+        <p className="mt-2 text-[15px] text-muted">
+          iPhone may not vibrate. Keep Sound or Both on to be safe.
+        </p>
+      )}
+
+      {mode !== "vibrate" && (
+        <>
+          <h3 className="mt-5 text-ink/85">Sound</h3>
+          <div
+            role="group"
+            aria-label="Sound"
+            className="mt-2 grid grid-cols-3 gap-2"
+          >
+            {ALARM_SOUNDS.map(({ id, name }) => (
+              <Choice
+                key={id}
+                label={name}
+                selected={id === sound}
+                onSelect={() => setAlarmSound(id)}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Choice({
+  label,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`min-h-12 rounded-full border font-semibold tabular-nums transition-colors duration-200 ${
+        selected ? "border-white bg-white text-bg" : "border-line bg-card"
+      }`}
+    >
+      {label}
+    </button>
   );
 }
 

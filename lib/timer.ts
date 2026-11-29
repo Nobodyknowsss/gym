@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { ring, stopRinging, unlockSound } from "./alarm";
 import { readSetting, writeSetting } from "./storage";
 
 // The timer stores the clock time it ends at, not a countdown. It therefore stays
@@ -19,7 +20,6 @@ const IDLE: TimerState = { status: "idle", duration: 90_000 };
 const listeners = new Set<() => void>();
 let state: TimerState | null = null;
 let alarm: number | undefined;
-let audio: AudioContext | null = null;
 
 const inRange = (value: unknown, min: number): value is number =>
   typeof value === "number" && value >= min && value <= MAX_TIMER_MS;
@@ -55,6 +55,7 @@ function current(): TimerState {
 }
 
 function set(next: TimerState) {
+  if (next.status !== "done") stopRinging();
   state = next;
   writeSetting(KEY, JSON.stringify(next));
   schedule();
@@ -74,42 +75,7 @@ function checkDone() {
     return;
   }
   set({ status: "done", duration: state.duration });
-  beep();
-}
-
-/** Phones only allow sound after a tap, so this runs from the Start button. */
-function unlockSound() {
-  try {
-    audio ??= new AudioContext();
-    void audio.resume().catch(() => undefined);
-  } catch {
-    // No sound support: the on-screen alert still shows.
-  }
-}
-
-function beep() {
-  try {
-    navigator.vibrate?.([300, 150, 300, 150, 300]);
-  } catch {
-    // Not supported on iPhone.
-  }
-  if (!audio) return;
-  const context = audio;
-  const play = () => {
-    [0, 0.35, 0.7, 1.4, 1.75, 2.1].forEach((delay) => {
-      const at = context.currentTime + delay;
-      const tone = context.createOscillator();
-      const volume = context.createGain();
-      tone.frequency.value = 880;
-      volume.gain.setValueAtTime(0.0001, at);
-      volume.gain.exponentialRampToValueAtTime(0.5, at + 0.02);
-      volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.25);
-      tone.connect(volume).connect(context.destination);
-      tone.start(at);
-      tone.stop(at + 0.26);
-    });
-  };
-  context.resume().then(play, () => undefined);
+  ring();
 }
 
 export function startTimer(duration: number) {
@@ -142,16 +108,23 @@ export function resetTimer() {
   set({ status: "idle", duration: current().duration });
 }
 
+function keepSoundReady() {
+  if (state?.status === "running") unlockSound();
+}
+
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
   // Timeouts are frozen while the phone is locked, so check again on return.
   document.addEventListener("visibilitychange", checkDone);
   window.addEventListener("pageshow", checkDone);
+  // iPhone cuts sound off after locking; any tap while it runs turns it back on.
+  document.addEventListener("pointerup", keepSoundReady);
   return () => {
     listeners.delete(onChange);
     if (listeners.size === 0) {
       document.removeEventListener("visibilitychange", checkDone);
       window.removeEventListener("pageshow", checkDone);
+      document.removeEventListener("pointerup", keepSoundReady);
     }
   };
 }

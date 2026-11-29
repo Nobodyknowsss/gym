@@ -22,6 +22,7 @@ import {
   PaletteIcon,
   TimerIcon,
 } from "./icons";
+import { OfflineStatus } from "./offline-status";
 import { TabBar } from "./tab-bar";
 
 export function Menu({ today }: { today: string }) {
@@ -53,6 +54,7 @@ export function Menu({ today }: { today: string }) {
             <PaletteIcon />
           </Item>
         </ul>
+        <OfflineStatus />
       </main>
 
       <TabBar
