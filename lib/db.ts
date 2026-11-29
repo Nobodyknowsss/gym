@@ -29,6 +29,13 @@ export interface Completion {
   completedAt: number;
 }
 
+export interface Note {
+  id: number;
+  text: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type WorkoutInput = Pick<
   Workout,
   "name" | "day" | "sets" | "reps" | "weight" | "unit"
@@ -38,12 +45,16 @@ export type WorkoutInput = Pick<
 const db = new Dexie("my-gym") as Dexie & {
   workouts: EntityTable<Workout, "id">;
   completions: Table<Completion, [number, string]>;
+  notes: EntityTable<Note, "id">;
 };
 
 db.version(1).stores({
   workouts: "++id, day",
   completions: "[workoutId+date], date",
 });
+
+// Only adds the notes table; workouts and completions stay exactly as they are.
+db.version(2).stores({ notes: "++id, updatedAt" });
 
 export { db };
 
@@ -52,12 +63,18 @@ function requestPersistence() {
   void navigator.storage?.persist?.().catch(() => undefined);
 }
 
-export async function addWorkout(input: WorkoutInput) {
-  await db.workouts.add({
-    ...input,
-    displayUnit: input.unit,
-    createdAt: Date.now(),
-  });
+/** Adds a separate copy to each day, so days can be edited independently. All or none are saved. */
+export async function addWorkout(
+  days: number[],
+  input: Omit<WorkoutInput, "day">,
+) {
+  const createdAt = Date.now();
+  // Without the transaction, bulkAdd would keep the rows saved before a failure.
+  await db.transaction("rw", db.workouts, () =>
+    db.workouts.bulkAdd(
+      days.map((day) => ({ ...input, day, displayUnit: input.unit, createdAt })),
+    ),
+  );
   requestPersistence();
 }
 

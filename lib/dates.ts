@@ -42,6 +42,13 @@ export function weekOf(key: string): string[] {
   );
 }
 
+export function addDays(key: string, days: number): string {
+  const date = fromDateKey(key);
+  return toDateKey(
+    new Date(date.getFullYear(), date.getMonth(), date.getDate() + days),
+  );
+}
+
 export function formatLongDate(key: string): string {
   return fromDateKey(key).toLocaleDateString("en-US", {
     weekday: "long",

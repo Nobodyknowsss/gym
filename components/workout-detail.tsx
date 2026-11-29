@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { formatLongDate, weekdayOf } from "@/lib/dates";
-import { db, setDisplayUnit, setDone } from "@/lib/db";
+import { db, deleteWorkout, setDisplayUnit, setDone } from "@/lib/db";
 import { editUrl, go, goBackTo, originUrl, type Origin } from "@/lib/navigation";
 import { convertWeight, UNIT_LABEL } from "@/lib/units";
 import { BackIcon, CheckIcon } from "./icons";
@@ -20,6 +20,8 @@ export function WorkoutDetail({
 }) {
   const back = () => goBackTo(originUrl(origin, weekdayOf(date)));
   const [error, setError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const data = useLiveQuery(async () => {
     const [workout, completion] = await Promise.all([
       db.workouts.get(id),
@@ -30,6 +32,9 @@ export function WorkoutDetail({
 
   if (!data) return null;
   const { workout, completion } = data;
+
+  // Already on the way back to the list.
+  if (!workout && deleting) return null;
 
   if (!workout) {
     return (
@@ -54,9 +59,23 @@ export function WorkoutDetail({
     action.catch(() => setError("That didn’t save. Please try again."));
   };
 
+  async function remove() {
+    if (!confirmDelete) return setConfirmDelete(true);
+    setError("");
+    setDeleting(true);
+    try {
+      await deleteWorkout(id);
+      back();
+    } catch (cause) {
+      console.error(cause);
+      setDeleting(false);
+      setError("That didn’t delete. Please try again.");
+    }
+  }
+
   return (
-    <main className="flex min-h-[calc(100dvh-var(--spacing-safe-t))] flex-col pb-[max(var(--spacing-safe-b),1rem)]">
-      <header className="glow glow-header sticky top-safe-t z-10 -mx-4 flex items-center justify-between px-4 py-3">
+    <main className="flex min-h-[calc(100dvh-var(--spacing-safe-t))] flex-col pb-[max(var(--spacing-safe-b),1rem)] md:mx-auto md:max-w-xl">
+      <header className="glow glow-header sticky top-safe-t z-10 -mx-(--gutter) flex items-center justify-between px-(--gutter) py-3">
         <button
           type="button"
           aria-label="Back"
@@ -106,7 +125,7 @@ export function WorkoutDetail({
         )}
       </div>
 
-      <div className="mt-auto pt-8">
+      <div className="mt-auto pt-8 md:mt-0">
         {error && (
           <p role="alert" className="mb-3 text-center text-danger">
             {error}
@@ -128,6 +147,18 @@ export function WorkoutDetail({
         <p className="mt-2 min-h-6 text-center text-muted">
           {done ? "Tap again to undo" : ""}
         </p>
+        <button
+          type="button"
+          disabled={deleting}
+          onClick={() => void remove()}
+          className={`mt-2 min-h-12 w-full rounded-full border font-semibold transition-colors duration-200 disabled:opacity-60 ${
+            confirmDelete
+              ? "border-danger bg-danger text-bg"
+              : "border-line text-danger"
+          }`}
+        >
+          {confirmDelete ? "Tap again to delete" : "Delete workout"}
+        </button>
       </div>
     </main>
   );

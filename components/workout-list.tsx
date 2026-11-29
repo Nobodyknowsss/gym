@@ -41,7 +41,7 @@ export function WorkoutList({
   }
 
   return (
-    <ul className="grid grid-cols-2 gap-3">
+    <ul className="grid grid-cols-2 gap-3 max-[359px]:gap-2 md:grid-cols-3 lg:grid-cols-4">
       {workouts.map((workout) => (
         <li key={workout.id} className="min-w-0">
           <WorkoutCard
@@ -70,7 +70,7 @@ function WorkoutCard({
     <button
       type="button"
       onClick={onClick}
-      className={`surface flex h-full min-h-44 w-full flex-col rounded-[28px] p-4 text-left transition-colors duration-200 active:bg-raised ${
+      className={`surface flex h-full min-h-44 w-full flex-col rounded-[28px] p-4 max-[359px]:p-3 text-left transition-colors duration-200 active:bg-raised ${
         completion ? "!border-accent/50" : ""
       }`}
     >

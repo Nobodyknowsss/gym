@@ -3,7 +3,14 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { DAY_NAMES, formatLongDate, fromDateKey, weekdayOf } from "@/lib/dates";
 import { db, type Workout } from "@/lib/db";
-import { addUrl, go, switchTab, weekUrl, workoutUrl } from "@/lib/navigation";
+import {
+  addUrl,
+  go,
+  menuUrl,
+  switchTab,
+  weekUrl,
+  workoutUrl,
+} from "@/lib/navigation";
 import { CheckIcon } from "./icons";
 import { TabBar } from "./tab-bar";
 import { WorkoutList } from "./workout-list";
@@ -56,42 +63,47 @@ export function Home({
           Ja Morant
         </h1>
 
-        <PlanCard
-          title={isToday ? "Today" : dayName}
-          done={doneCount}
-          total={list.length}
-          loading={!data}
-        />
+        {/* Stacked on phones, side by side on tablets. */}
+        <div className="md:grid md:grid-cols-2 md:items-end md:gap-6">
+          <PlanCard
+            title={isToday ? "Today" : dayName}
+            done={doneCount}
+            total={list.length}
+            loading={!data}
+          />
 
-        <div className="mb-3 mt-6 flex items-baseline justify-between">
-          <h2 className="text-xl font-bold">This week</h2>
-          <p className="text-muted">
-            <span className="font-semibold text-accent">{weekDone}</span>/
-            {weekTotal} done
-          </p>
-        </div>
-        <div
-          role="group"
-          aria-label="Day of the week"
-          className="grid grid-cols-7 gap-1.5"
-        >
-          {week.map((date, i) => {
-            const planned = workoutsOn(date);
-            const allDone =
-              planned.length > 0 && planned.every((w) => completionOf(w, date));
-            return (
-              <DayButton
-                key={date}
-                name={DAY_NAMES[i]}
-                date={date}
-                isToday={date === today}
-                selected={date === selected}
-                planned={planned.length}
-                allDone={allDone}
-                onClick={() => onSelect(date)}
-              />
-            );
-          })}
+          <div className="min-w-0">
+            <div className="mb-3 mt-6 flex items-baseline justify-between">
+              <h2 className="text-xl font-bold">This week</h2>
+              <p className="text-muted">
+                <span className="font-semibold text-accent">{weekDone}</span>/
+                {weekTotal} done
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-label="Day of the week"
+              className="grid grid-cols-7 gap-1.5 max-[359px]:gap-1 md:gap-1 lg:gap-1.5"
+            >
+              {week.map((date, i) => {
+                const planned = workoutsOn(date);
+                const allDone =
+                  planned.length > 0 && planned.every((w) => completionOf(w, date));
+                return (
+                  <DayButton
+                    key={date}
+                    name={DAY_NAMES[i]}
+                    date={date}
+                    isToday={date === today}
+                    selected={date === selected}
+                    planned={planned.length}
+                    allDone={allDone}
+                    onClick={() => onSelect(date)}
+                  />
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <h2 className="mb-3 mt-7 text-xl font-bold">
@@ -117,6 +129,7 @@ export function Home({
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
         onWeek={() => switchTab(weekUrl)}
+        onMenu={() => switchTab(menuUrl)}
         onAdd={() => go(addUrl(day, "home"))}
       />
     </>
@@ -149,7 +162,7 @@ function PlanCard({
   return (
     <section
       aria-label="Progress"
-      className="mt-4 flex items-center justify-between rounded-[28px] border border-accent/25 bg-gradient-to-br from-[#35551a] to-[#17210f] p-5"
+      className="mt-4 flex items-center justify-between rounded-[28px] border border-accent/25 bg-gradient-to-br from-plan-from to-plan-to p-5"
     >
       <div>
         <p className="text-[26px] font-bold leading-tight text-white">{title}</p>
@@ -239,11 +252,11 @@ function DayButton({
             width={14}
             height={14}
             strokeWidth={3.5}
-            className={selected ? "text-[#3f7a00]" : "text-accent"}
+            className={selected ? "text-accent-deep" : "text-accent"}
           />
         ) : planned > 0 ? (
           <span
-            className={`size-1.5 rounded-full ${selected ? "bg-[#3f7a00]" : "bg-accent"}`}
+            className={`size-1.5 rounded-full ${selected ? "bg-accent-deep" : "bg-accent"}`}
           />
         ) : null}
       </span>

@@ -3,7 +3,10 @@
 // the iPhone back swipe still behaves normally.
 
 /** The list a workout or form was opened from, and returns to. */
-export type Origin = "home" | "week" | "day";
+export type Origin = "home" | "week" | "day" | "menu" | MenuView;
+
+/** The screens inside the Menu tab. */
+export type MenuView = "timer" | "notes" | "calendar" | "palette";
 
 let depth = 0;
 
@@ -15,6 +18,10 @@ if (typeof window !== "undefined") {
 
 export const homeUrl = "/";
 export const weekUrl = "/?view=week";
+export const menuUrl = "/?view=menu";
+export const menuViewUrl = (view: MenuView) => `/?view=${view}`;
+export const noteUrl = (id: number | null) =>
+  id === null ? "/?view=note" : `/?view=note&id=${id}`;
 export const dayUrl = (day: number) => `/?view=day&day=${day}`;
 export const addUrl = (day: number, from: Origin) =>
   `/?view=add&day=${day}&from=${from}`;
@@ -23,13 +30,34 @@ export const workoutUrl = (id: number, date: string, from: Origin) =>
 export const editUrl = (id: number, date: string, from: Origin) =>
   `/?view=edit&id=${id}&date=${date}&from=${from}`;
 
+const ORIGINS: readonly Origin[] = [
+  "home",
+  "week",
+  "day",
+  "menu",
+  "timer",
+  "notes",
+  "calendar",
+  "palette",
+];
+
 export function parseOrigin(value: string | null): Origin {
-  return value === "week" || value === "day" ? value : "home";
+  return ORIGINS.find((origin) => origin === value) ?? "home";
 }
 
 export function originUrl(origin: Origin, day: number): string {
-  if (origin === "day") return dayUrl(day);
-  return origin === "week" ? weekUrl : homeUrl;
+  switch (origin) {
+    case "home":
+      return homeUrl;
+    case "week":
+      return weekUrl;
+    case "day":
+      return dayUrl(day);
+    case "menu":
+      return menuUrl;
+    default:
+      return menuViewUrl(origin);
+  }
 }
 
 export function go(url: string) {

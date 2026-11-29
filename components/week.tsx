@@ -9,6 +9,7 @@ import {
   go,
   goBackTo,
   homeUrl,
+  menuUrl,
   switchTab,
   weekUrl,
   workoutUrl,
@@ -36,17 +37,17 @@ export function Week({ today }: { today: string }) {
         </h1>
 
         {workouts && (
-          <ul className="mt-4 grid grid-cols-2 gap-3">
+          <ul className="mt-4 grid grid-cols-2 gap-3 max-[359px]:gap-2 md:grid-cols-3 lg:grid-cols-4">
             {DAY_NAMES.map((name, day) => {
               const list = workouts.filter((w) => w.day === day);
               const isToday = day === todayIndex;
               return (
                 // Seven days leave one over, so Sunday fills the last row.
-                <li key={name} className="min-w-0 last:col-span-2">
+                <li key={name} className="min-w-0 last:col-span-2 md:last:col-span-3 lg:last:col-span-2">
                   <button
                     type="button"
                     onClick={() => go(dayUrl(day))}
-                    className={`surface flex h-full min-h-32 w-full flex-col rounded-[28px] p-4 text-left transition-colors duration-200 active:bg-raised ${
+                    className={`surface flex h-full min-h-32 w-full flex-col rounded-[28px] p-4 max-[359px]:p-3 text-left transition-colors duration-200 active:bg-raised ${
                       isToday ? "!border-accent/70" : ""
                     }`}
                   >
@@ -92,6 +93,7 @@ export function Week({ today }: { today: string }) {
         addDay={todayIndex}
         onHome={() => switchTab(homeUrl)}
         onWeek={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        onMenu={() => switchTab(menuUrl)}
         onAdd={() => go(addUrl(todayIndex, "week"))}
       />
     </>
@@ -111,7 +113,7 @@ export function Day({ day, date }: { day: number; date: string }) {
   return (
     <>
       <main className="pb-[calc(var(--spacing-safe-b)+7rem)]">
-        <header className="glow glow-header sticky top-safe-t z-10 -mx-4 px-4 py-3">
+        <header className="glow glow-header sticky top-safe-t z-10 -mx-(--gutter) px-(--gutter) py-3">
           <button
             type="button"
             aria-label="Back to Week"
@@ -147,6 +149,7 @@ export function Day({ day, date }: { day: number; date: string }) {
         addDay={day}
         onHome={() => goBackTo(homeUrl)}
         onWeek={() => goBackTo(weekUrl)}
+        onMenu={() => goBackTo(menuUrl)}
         onAdd={() => go(addUrl(day, "day"))}
       />
     </>

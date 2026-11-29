@@ -12,7 +12,7 @@ import {
   type WorkoutInput,
 } from "@/lib/db";
 import { goBackTo, originUrl, workoutUrl, type Origin } from "@/lib/navigation";
-import { MinusIcon, PlusIcon } from "./icons";
+import { parseWhole, Stepper } from "./stepper";
 import { UnitToggle } from "./unit-toggle";
 
 const MAX_SETS = 99;
@@ -26,7 +26,7 @@ export function AddWorkout({
 }: {
   day: number;
   onCancel: () => void;
-  onSaved: (day: number) => void;
+  onSaved: (days: number[]) => void;
 }) {
   // Start in whichever unit was used last.
   const last = useLiveQuery(
@@ -37,6 +37,7 @@ export function AddWorkout({
   return (
     <WorkoutForm
       title="Add workout"
+      multiDay
       initial={{
         name: "",
         day,
@@ -46,9 +47,9 @@ export function AddWorkout({
         unit: last?.displayUnit ?? "kg",
       }}
       onCancel={onCancel}
-      onSave={async (input) => {
-        await addWorkout(input);
-        onSaved(input.day);
+      onSave={async (input, days) => {
+        await addWorkout(days, input);
+        onSaved(days);
       }}
     />
   );
@@ -101,10 +102,10 @@ export function EditWorkout({
       title="Edit workout"
       initial={{ name, day, sets, reps, weight, unit }}
       onCancel={() => goBackTo(detailUrl)}
-      onSave={async (input) => {
-        await updateWorkout(id, input, date);
-        if (input.day === day) goBackTo(detailUrl);
-        else onMoved(input.day);
+      onSave={async (input, [newDay]) => {
+        await updateWorkout(id, { ...input, day: newDay }, date);
+        if (newDay === day) goBackTo(detailUrl);
+        else onMoved(newDay);
       }}
       onDelete={async () => {
         await deleteWorkout(id);
@@ -112,12 +113,6 @@ export function EditWorkout({
       }}
     />
   );
-}
-
-function parseWhole(text: string, max: number): number | null {
-  if (!/^\d+$/.test(text.trim())) return null;
-  const value = Number(text);
-  return value >= 1 && value <= max ? value : null;
 }
 
 /** Empty means bodyweight. Accepts "42,5" because some iPhone keyboards only offer a comma. */
@@ -131,19 +126,22 @@ function parseWeight(text: string): number | null {
 
 function WorkoutForm({
   title,
+  multiDay = false,
   initial,
   onSave,
   onCancel,
   onDelete,
 }: {
   title: string;
+  /** Adding can pick several days; editing moves one workout to one day. */
+  multiDay?: boolean;
   initial: WorkoutInput;
-  onSave: (input: WorkoutInput) => Promise<void>;
+  onSave: (input: Omit<WorkoutInput, "day">, days: number[]) => Promise<void>;
   onCancel: () => void;
   onDelete?: () => Promise<void>;
 }) {
   const [name, setName] = useState(initial.name);
-  const [day, setDay] = useState(initial.day);
+  const [days, setDays] = useState([initial.day]);
   const [sets, setSets] = useState(String(initial.sets));
   const [reps, setReps] = useState(String(initial.reps));
   const [weight, setWeight] = useState(
@@ -166,16 +164,26 @@ function WorkoutForm({
     }
   }
 
+  function toggleDay(day: number) {
+    if (!multiDay) return setDays([day]);
+    setDays((current) =>
+      current.includes(day)
+        ? current.filter((d) => d !== day)
+        : [...current, day].sort((a, b) => a - b),
+    );
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     if (saving) return;
 
     const trimmed = name.trim();
-    const parsedSets = parseWhole(sets, MAX_SETS);
-    const parsedReps = parseWhole(reps, MAX_REPS);
+    const parsedSets = parseWhole(sets, 1, MAX_SETS);
+    const parsedReps = parseWhole(reps, 1, MAX_REPS);
     const parsedWeight = parseWeight(weight);
 
     if (!trimmed) return setError("Enter a workout name.");
+    if (days.length === 0) return setError("Pick at least one day.");
     if (parsedSets === null) {
       return setError(`Sets must be a whole number from 1 to ${MAX_SETS}.`);
     }
@@ -188,23 +196,25 @@ function WorkoutForm({
 
     void run(
       () =>
-        onSave({
-          name: trimmed,
-          day,
-          sets: parsedSets,
-          reps: parsedReps,
-          weight: parsedWeight,
-          unit,
-        }),
+        onSave(
+          {
+            name: trimmed,
+            sets: parsedSets,
+            reps: parsedReps,
+            weight: parsedWeight,
+            unit,
+          },
+          days,
+        ),
       "That didn’t save. Please try again.",
     );
   }
 
   return (
-    <main className="pb-[max(var(--spacing-safe-b),1.5rem)]">
+    <main className="pb-[max(var(--spacing-safe-b),1.5rem)] md:mx-auto md:max-w-xl">
       <form onSubmit={submit} noValidate autoComplete="off">
         {/* Save sits at the top so the iPhone keyboard never covers it. */}
-        <header className="glow glow-header sticky top-safe-t z-10 -mx-4 grid grid-cols-[5rem_1fr_5rem] items-center px-4 py-3">
+        <header className="glow glow-header sticky top-safe-t z-10 -mx-(--gutter) grid grid-cols-[5rem_1fr_5rem] items-center px-(--gutter) py-3">
           <button
             type="button"
             onClick={onCancel}
@@ -248,17 +258,19 @@ function WorkoutForm({
         />
 
         <fieldset className="mt-5">
-          <legend className="mb-2 text-ink/85">Day of the week</legend>
-          <div className="grid grid-cols-7 gap-1.5">
+          <legend className="mb-2 text-ink/85">
+            {multiDay ? "Days of the week" : "Day of the week"}
+          </legend>
+          <div className="grid grid-cols-7 gap-1.5 max-[359px]:gap-1">
             {DAY_NAMES.map((dayName, i) => (
               <button
                 key={dayName}
                 type="button"
-                aria-pressed={day === i}
+                aria-pressed={days.includes(i)}
                 aria-label={dayName}
-                onClick={() => setDay(i)}
+                onClick={() => toggleDay(i)}
                 className={`min-h-14 rounded-full border text-[15px] font-semibold transition-colors duration-200 ${
-                  day === i
+                  days.includes(i)
                     ? "border-white bg-white text-bg"
                     : "border-line bg-card text-ink"
                 }`}
@@ -267,6 +279,11 @@ function WorkoutForm({
               </button>
             ))}
           </div>
+          {multiDay && (
+            <p className="mt-2 text-[15px] text-muted">
+              Pick one or more. Each day gets its own copy.
+            </p>
+          )}
         </fieldset>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
@@ -325,58 +342,5 @@ function WorkoutForm({
         </button>
       )}
     </main>
-  );
-}
-
-function Stepper({
-  id,
-  label,
-  value,
-  max,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  max: number;
-  onChange: (value: string) => void;
-}) {
-  const current = parseWhole(value, max) ?? 0;
-  const step = (by: number) =>
-    onChange(String(Math.min(max, Math.max(1, current + by))));
-
-  return (
-    <div>
-      <label htmlFor={id} className="mb-2 block text-ink/85">
-        {label}
-      </label>
-      <div className="flex h-14 items-center surface rounded-3xl px-1">
-        <button
-          type="button"
-          aria-label={`Fewer ${label.toLowerCase()}`}
-          onClick={() => step(-1)}
-          className="grid size-11 shrink-0 place-items-center rounded-xl text-accent active:bg-raised"
-        >
-          <MinusIcon width={20} height={20} />
-        </button>
-        <input
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={(e) => e.target.select()}
-          inputMode="numeric"
-          maxLength={String(max).length}
-          className="h-11 w-full min-w-0 bg-transparent text-center text-xl font-semibold tabular-nums"
-        />
-        <button
-          type="button"
-          aria-label={`More ${label.toLowerCase()}`}
-          onClick={() => step(1)}
-          className="grid size-11 shrink-0 place-items-center rounded-xl text-accent active:bg-raised"
-        >
-          <PlusIcon width={20} height={20} />
-        </button>
-      </div>
-    </div>
   );
 }
