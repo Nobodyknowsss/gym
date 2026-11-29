@@ -2,64 +2,64 @@
 
 /* Every palette must define the same set. Pick one in Menu > Color palette; the list is in lib/themes.ts. */
 :root,
-[data-theme="lime"] {
-  --t-bg: #0c0f0d;
-  --t-card: #191e1a;
-  --t-raised: #282f29;
-  --t-bar: #202721;
-  --t-line: #303831;
-  --t-ink: #f6f8f3;
-  --t-muted: #a7b0a5;
-  --t-accent: #b9f02f;
-  --t-accent-text: #b9f02f;
-  --t-on-accent: #141b08;
-  --t-accent-deep: #3f7a00;
+[data-theme="pink"] {
+  --t-bg: #110e11;
+  --t-card: #201c20;
+  --t-raised: #302c30;
+  --t-bar: #29252a;
+  --t-line: #3c363c;
+  --t-ink: #f8f5f8;
+  --t-muted: #b6adb7;
+  --t-accent: #f761ff;
+  --t-accent-text: #f870ff;
+  --t-on-accent: #190a1a;
+  --t-accent-deep: #ac44b2;
   --t-danger: #ff8a80;
-  --t-plan-from: #35551a;
-  --t-plan-to: #17210f;
-  --t-glow-1: rgb(124 205 38 / 0.55);
-  --t-glow-2: rgb(80 145 28 / 0.22);
-  --t-glow-3: rgb(70 130 34 / 0.5);
+  --t-plan-from: #6d2f70;
+  --t-plan-to: #281728;
+  --t-glow-1: rgb(212 83 219 / 0.5);
+  --t-glow-2: rgb(148 58 153 / 0.22);
+  --t-glow-3: rgb(138 54 142 / 0.45);
 }
 
-[data-theme="pink"] {
-  --t-bg: #110d0f;
-  --t-card: #1f191c;
-  --t-raised: #30282c;
-  --t-bar: #282024;
-  --t-line: #3b3136;
-  --t-ink: #fbf6f8;
-  --t-muted: #b9abb1;
-  --t-accent: #ffb3d1;
-  --t-accent-text: #ffb3d1;
-  --t-on-accent: #2b0b1a;
-  --t-accent-deep: #b0265f;
+[data-theme="lime"] {
+  --t-bg: #0d0f0d;
+  --t-card: #191d1a;
+  --t-raised: #292e2a;
+  --t-bar: #222723;
+  --t-line: #323833;
+  --t-ink: #f3f6f4;
+  --t-muted: #a7b1a9;
+  --t-accent: #009f1e;
+  --t-accent-text: #44b85a;
+  --t-on-accent: #001003;
+  --t-accent-deep: #00881a;
   --t-danger: #ff8a80;
-  --t-plan-from: #6a2f4b;
-  --t-plan-to: #26131c;
-  --t-glow-1: rgb(255 130 180 / 0.5);
-  --t-glow-2: rgb(190 80 130 / 0.22);
-  --t-glow-3: rgb(170 75 120 / 0.45);
+  --t-plan-from: #084914;
+  --t-plan-to: #0c1e0f;
+  --t-glow-1: rgb(0 159 30 / 0.5);
+  --t-glow-2: rgb(0 111 21 / 0.22);
+  --t-glow-3: rgb(0 103 20 / 0.45);
 }
 
 [data-theme="red"] {
-  --t-bg: #100c0c;
-  --t-card: #1e1818;
-  --t-raised: #302727;
-  --t-bar: #282020;
-  --t-line: #3a3030;
-  --t-ink: #faf5f4;
-  --t-muted: #b8aaa8;
-  --t-accent: #ff5a52;
-  --t-accent-text: #ff5a52;
-  --t-on-accent: #240303;
-  --t-accent-deep: #b81414;
+  --t-bg: #100d0d;
+  --t-card: #1e1a19;
+  --t-raised: #2f2a29;
+  --t-bar: #282322;
+  --t-line: #3a3332;
+  --t-ink: #f7f4f3;
+  --t-muted: #b4a9a7;
+  --t-accent: #cd2100;
+  --t-accent-text: #e3816e;
+  --t-on-accent: #ffffff;
+  --t-accent-deep: #c42000;
   --t-danger: #ffb3a7;
-  --t-plan-from: #651b1b;
-  --t-plan-to: #260f0f;
-  --t-glow-1: rgb(230 40 40 / 0.5);
-  --t-glow-2: rgb(165 30 30 / 0.25);
-  --t-glow-3: rgb(150 32 32 / 0.45);
+  --t-plan-from: #5e2216;
+  --t-plan-to: #24120f;
+  --t-glow-1: rgb(212 65 36 / 0.5);
+  --t-glow-2: rgb(148 45 25 / 0.22);
+  --t-glow-3: rgb(138 42 24 / 0.45);
 }
 
 @theme inline {

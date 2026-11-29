@@ -4,11 +4,15 @@ import { useEffect, useState } from "react";
 import {
   ALARM_SOUNDS,
   ALERT_MODES,
+  allowNotifications,
   canVibrate,
   setAlarmSound,
   setAlertMode,
+  setBackground,
   useAlarmSound,
   useAlertMode,
+  useBackground,
+  useNotifyPermission,
 } from "@/lib/alarm";
 import {
   formatSeconds,
@@ -188,11 +192,7 @@ function AlarmOptions() {
           />
         ))}
       </div>
-      {mode !== "sound" && !canVibrate() && (
-        <p className="mt-2 text-[15px] text-muted">
-          iPhone may not vibrate. Keep Sound or Both on to be safe.
-        </p>
-      )}
+      {mode !== "sound" && <VibrationHelp />}
 
       {mode !== "vibrate" && (
         <>
@@ -213,7 +213,72 @@ function AlarmOptions() {
           </div>
         </>
       )}
+
+      <BackgroundSwitch />
     </section>
+  );
+}
+
+/** Phones without vibration for web apps vibrate through a notification instead. */
+function VibrationHelp() {
+  const permission = useNotifyPermission();
+
+  if (permission === "default") {
+    return (
+      <div className="surface mt-3 rounded-[28px] p-4">
+        <p className="text-[15px] text-muted">
+          {canVibrate()
+            ? "To vibrate while you use other apps, allow notifications."
+            : "iPhone vibrates through a notification, so allow notifications."}
+        </p>
+        <button
+          type="button"
+          onClick={() => void allowNotifications()}
+          className="mt-3 min-h-12 w-full rounded-full bg-accent font-semibold text-on-accent transition-opacity active:opacity-80"
+        >
+          Turn on vibration
+        </button>
+      </div>
+    );
+  }
+
+  const text =
+    permission === "denied"
+      ? "Vibration is blocked. Allow notifications for this app in your phone’s Settings."
+      : permission === "unsupported" && !canVibrate()
+        ? "To get vibration, open the app from your Home Screen."
+        : "";
+  return text ? <p className="mt-2 text-[15px] text-muted">{text}</p> : null;
+}
+
+function BackgroundSwitch() {
+  const on = useBackground();
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => setBackground(!on)}
+      className="surface mt-5 flex w-full items-center gap-4 rounded-[28px] p-4 text-left"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-semibold">
+          Ring in other apps
+        </span>
+        <span className="block text-[15px] text-muted">
+          Pauses your music while the timer runs
+        </span>
+      </span>
+      <span
+        aria-hidden
+        className={`flex h-8 w-13 shrink-0 items-center rounded-full p-1 transition-colors duration-200 ${
+          on ? "justify-end bg-accent" : "justify-start bg-raised"
+        }`}
+      >
+        <span className="size-6 rounded-full bg-white" />
+      </span>
+    </button>
   );
 }
 

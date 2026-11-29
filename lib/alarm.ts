@@ -1,6 +1,20 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import {
+  clearTrack,
+  pauseTrack,
+  ringTrack,
+  startTrack,
+  watchTrack,
+} from "./alarm-track";
+import {
+  askToNotify,
+  clearNotifications,
+  notify,
+  notifyPermission,
+  type NotifyPermission,
+} from "./notify";
 import { readSetting, writeSetting } from "./storage";
 
 // The sound and vibration when the timer ends. Plays once, for ten seconds.
@@ -60,12 +74,14 @@ const SOUND_SHAPES: Record<
 
 const MODE_KEY = "timer-alert";
 const SOUND_KEY = "timer-sound";
+const BACKGROUND_KEY = "timer-background";
 const DEFAULT_MODE: AlertMode = "both";
 const DEFAULT_SOUND: AlarmSound = "hard";
 
 const listeners = new Set<() => void>();
 let mode: AlertMode | null = null;
 let sound: AlarmSound | null = null;
+let background: boolean | null = null;
 
 function currentMode(): AlertMode {
   if (!mode) {
@@ -83,6 +99,11 @@ function currentSound(): AlarmSound {
   return sound;
 }
 
+function currentBackground(): boolean {
+  background ??= readSetting(BACKGROUND_KEY) !== "off";
+  return background;
+}
+
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
   return () => {
@@ -96,18 +117,47 @@ export const useAlertMode = () =>
 export const useAlarmSound = () =>
   useSyncExternalStore(subscribe, currentSound, () => DEFAULT_SOUND);
 
+export const useBackground = () =>
+  useSyncExternalStore(subscribe, currentBackground, () => true);
+
+export const useNotifyPermission = (): NotifyPermission =>
+  useSyncExternalStore(subscribe, notifyPermission, () => "unsupported");
+
+export function onAlarmSettings(onChange: () => void) {
+  listeners.add(onChange);
+}
+
+export function setBackground(next: boolean) {
+  background = next;
+  writeSetting(BACKGROUND_KEY, next ? "on" : "off");
+  listeners.forEach((notifyListener) => notifyListener());
+}
+
+export async function allowNotifications() {
+  const permission = await askToNotify();
+  listeners.forEach((notifyListener) => notifyListener());
+  if (permission === "granted") play(PREVIEW_MS, "vibrate");
+}
+
+/** Call from a tap when the timer starts, with the time left. */
+export function armAlarm(waitMs: number) {
+  unlockSound();
+  if (!currentBackground()) return clearTrack();
+  startTrack(waitMs, currentMode() === "vibrate" ? null : currentSound());
+}
+
 /** Saves the choice and plays a short sample of it. */
 export function setAlertMode(next: AlertMode) {
   mode = next;
   writeSetting(MODE_KEY, next);
-  listeners.forEach((notify) => notify());
+  listeners.forEach((notifyListener) => notifyListener());
   preview();
 }
 
 export function setAlarmSound(next: AlarmSound) {
   sound = next;
   writeSetting(SOUND_KEY, next);
-  listeners.forEach((notify) => notify());
+  listeners.forEach((notifyListener) => notifyListener());
   preview();
 }
 
@@ -135,25 +185,50 @@ export function unlockSound() {
 }
 
 export function ring() {
-  play(ALARM_MS);
+  const chosen = currentMode();
+  // The track already carries the sound. Web Audio only fills in if it isn't playing.
+  const track = ringTrack();
+  if (track === "finished") return stopPlaying();
+  if (track === "none") {
+    clearTrack();
+    return play(ALARM_MS, chosen);
+  }
+  if (chosen === "vibrate") return play(ALARM_MS, chosen);
+
+  stopPlaying();
+  const stops = [
+    watchTrack(() => {
+      clearTrack();
+      play(ALARM_MS, chosen);
+    }),
+  ];
+  if (chosen === "both") stops.push(startVibration(ALARM_MS));
+  stopCurrent = () => stops.forEach((stop) => stop());
 }
 
-function play(duration: number) {
-  stopRinging();
-  const chosen = currentMode();
+function play(duration: number, chosen = currentMode()) {
+  stopPlaying();
   const stops: (() => void)[] = [];
   if (chosen !== "sound") stops.push(startVibration(duration));
   if (chosen !== "vibrate") stops.push(startSound(currentSound(), duration));
-  const timer = window.setTimeout(stopRinging, duration);
+  const timer = window.setTimeout(stopPlaying, duration);
   stopCurrent = () => {
     window.clearTimeout(timer);
     stops.forEach((stop) => stop());
   };
 }
 
-export function stopRinging() {
+function stopPlaying() {
   stopCurrent?.();
   stopCurrent = null;
+}
+
+/** `paused` keeps the timer on the lock screen, where it can be resumed. */
+export function stopRinging(paused = false) {
+  stopPlaying();
+  clearNotifications();
+  if (paused) pauseTrack();
+  else clearTrack();
 }
 
 function startSound(name: AlarmSound, duration: number): () => void {
@@ -216,7 +291,8 @@ function startSound(name: AlarmSound, duration: number): () => void {
 }
 
 function startVibration(duration: number): () => void {
-  if (canVibrate()) {
+  // Browsers only vibrate for the app on screen; elsewhere a notification does it.
+  if (canVibrate() && !document.hidden) {
     const pulses = duration / (VIBRATE_ON_MS + VIBRATE_OFF_MS);
     navigator.vibrate(
       Array.from({ length: pulses }, () => [
@@ -226,29 +302,8 @@ function startVibration(duration: number): () => void {
     );
     return () => void navigator.vibrate(0);
   }
-
-  // iPhone has no vibration for web apps. Flipping Apple's own switch control gives a
-  // light tap on some iOS versions; on the rest this silently does nothing.
-  const input = document.createElement("input");
-  if (!("switch" in input)) return () => undefined;
-  input.type = "checkbox";
-  input.setAttribute("switch", "");
-  const label = document.createElement("label");
-  label.hidden = true;
-  label.setAttribute("aria-hidden", "true");
-  label.append(input);
-  document.body.append(label);
-
-  const tap = () => {
-    const focused = document.activeElement;
-    // Never take the keyboard away from someone typing.
-    if (focused?.matches("input, textarea")) return;
-    label.click();
-  };
-  tap();
-  const timer = window.setInterval(tap, 100);
-  return () => {
-    window.clearInterval(timer);
-    label.remove();
-  };
+  if (duration === PREVIEW_MS) {
+    return notify("Vibration is on", "This is how the timer alerts you.", 0);
+  }
+  return notify("Time’s up", "Your rest is over.", duration);
 }
