@@ -162,7 +162,7 @@ function PlanCard({
   return (
     <section
       aria-label="Progress"
-      className="mt-4 flex items-center justify-between rounded-[28px] border border-accent/25 bg-gradient-to-br from-plan-from to-plan-to p-5"
+      className="mt-4 flex items-center justify-between rounded-[28px] border border-accent/25 bg-plan-from p-5"
     >
       <div>
         <p className="text-[26px] font-bold leading-tight text-white">{title}</p>

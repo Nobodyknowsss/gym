@@ -103,16 +103,6 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Tapping the timer notification opens the app.
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  event.waitUntil(
-    self.clients
-      .matchAll({ type: "window", includeUncontrolled: true })
-      .then(([open]) => (open ? open.focus() : self.clients.openWindow("/"))),
-  );
-});
-
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);

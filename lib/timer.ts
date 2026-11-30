@@ -1,8 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { armAlarm, onAlarmSettings, ring, stopRinging } from "./alarm";
-import { isTrackPlaying, setTrackHandlers } from "./alarm-track";
 import { readSetting, writeSetting } from "./storage";
 
 // The timer stores the clock time it ends at, not a countdown. It therefore stays
@@ -20,7 +18,7 @@ const IDLE: TimerState = { status: "idle", duration: 90_000 };
 
 const listeners = new Set<() => void>();
 let state: TimerState | null = null;
-let alarm: number | undefined;
+let timeout: number | undefined;
 
 const inRange = (value: unknown, min: number): value is number =>
   typeof value === "number" && value >= min && value <= MAX_TIMER_MS;
@@ -51,18 +49,11 @@ function current(): TimerState {
   if (!state) {
     state = load();
     schedule();
-    setTrackHandlers({
-      onTick: checkDone,
-      onPause: pauseTimer,
-      onPlay: resumeTimer,
-    });
-    onAlarmSettings(rearm);
   }
   return state;
 }
 
 function set(next: TimerState) {
-  if (next.status !== "done") stopRinging(next.status === "paused");
   state = next;
   writeSetting(KEY, JSON.stringify(next));
   schedule();
@@ -70,9 +61,9 @@ function set(next: TimerState) {
 }
 
 function schedule() {
-  window.clearTimeout(alarm);
+  window.clearTimeout(timeout);
   if (state?.status !== "running") return;
-  alarm = window.setTimeout(checkDone, Math.max(0, state.endsAt - Date.now()));
+  timeout = window.setTimeout(checkDone, Math.max(0, state.endsAt - Date.now()));
 }
 
 function checkDone() {
@@ -82,13 +73,11 @@ function checkDone() {
     return;
   }
   set({ status: "done", duration: state.duration });
-  ring();
 }
 
 export function startTimer(duration: number) {
   if (!inRange(duration, 1000)) return;
   set({ status: "running", duration, endsAt: Date.now() + duration });
-  armAlarm(duration);
 }
 
 export function pauseTimer() {
@@ -107,7 +96,6 @@ export function resumeTimer() {
     duration: now.duration,
     endsAt: Date.now() + now.left,
   });
-  armAlarm(now.left);
 }
 
 /** Back to the start, keeping the chosen length. Also dismisses "Time's up". */
@@ -115,36 +103,16 @@ export function resetTimer() {
   set({ status: "idle", duration: current().duration });
 }
 
-/** Rebuilds the background track with what is left, for example after changing the sound. */
-function rearm() {
-  if (state?.status !== "running") return;
-  const left = state.endsAt - Date.now();
-  if (left > 0) armAlarm(left);
-}
-
-/** A reopened app, a phone call or another app's music leaves no track playing. */
-function keepSoundReady() {
-  if (!isTrackPlaying()) rearm();
-}
-
-function onReturn() {
-  checkDone();
-  if (!document.hidden) keepSoundReady();
-}
-
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
   // Timeouts are frozen while the phone is locked, so check again on return.
-  document.addEventListener("visibilitychange", onReturn);
+  document.addEventListener("visibilitychange", checkDone);
   window.addEventListener("pageshow", checkDone);
-  // Sound may need a tap before the phone allows it again.
-  document.addEventListener("pointerup", keepSoundReady);
   return () => {
     listeners.delete(onChange);
     if (listeners.size === 0) {
-      document.removeEventListener("visibilitychange", onReturn);
+      document.removeEventListener("visibilitychange", checkDone);
       window.removeEventListener("pageshow", checkDone);
-      document.removeEventListener("pointerup", keepSoundReady);
     }
   };
 }

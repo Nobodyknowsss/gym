@@ -129,7 +129,7 @@ export function MenuScreen({
   return (
     <>
       <main className="pb-[calc(var(--spacing-safe-b)+7rem)]">
-        <header className="glow glow-header sticky top-safe-t z-10 -mx-(--gutter) px-(--gutter) py-3">
+        <header className="sticky top-safe-t z-10 -mx-(--gutter) bg-bg px-(--gutter) py-3">
           <button
             type="button"
             aria-label="Back to Menu"

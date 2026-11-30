@@ -96,7 +96,7 @@ function Option({
         />
         <span
           aria-hidden
-          className="grid size-14 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-gradient-to-br from-plan-from to-plan-to"
+          className="grid size-14 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-plan-from"
         >
           <span className="size-6 rounded-full bg-accent" />
         </span>

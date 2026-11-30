@@ -20,9 +20,6 @@ const parse = (hex: string): Rgb => [
 const toHex = (color: Rgb) =>
   `#${color.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
 
-const toRgba = (color: Rgb, alpha: number) =>
-  `rgb(${color.map((c) => Math.round(c)).join(" ")} / ${alpha})`;
-
 /** `amount` of `a` over `b`. */
 const mix = (a: Rgb, b: Rgb, amount: number): Rgb => [
   a[0] * amount + b[0] * (1 - amount),
@@ -64,18 +61,17 @@ export function buildPalette(hex: string): Record<string, string> {
   const line = tint("#343434", 0.04);
   const ink = tint("#f8f8f8", 0.02);
 
-  const cardTop = mix(WHITE, card, 0.06);
   const muted = adjust(
     tint("#b2b2b2", 0.06),
     WHITE,
-    (c) => contrast(c, raised) >= READABLE && contrast(c, cardTop) >= READABLE,
+    (c) => contrast(c, raised) >= READABLE && contrast(c, card) >= READABLE,
   );
 
   // Buttons and shapes use the exact color, unless it would vanish into the dark cards.
   const accent = adjust(
     picked,
     WHITE,
-    (c) => contrast(c, cardTop) >= 3 && contrast(c, raised) >= 3,
+    (c) => contrast(c, card) >= 3 && contrast(c, raised) >= 3,
   );
   const darkText = mix(accent, BLACK, 0.1);
   const onAccent =
@@ -90,7 +86,7 @@ export function buildPalette(hex: string): Record<string, string> {
     accent,
     WHITE,
     (c) =>
-      contrast(c, mix(accent, cardTop, 0.15)) >= READABLE &&
+      contrast(c, mix(accent, card, 0.15)) >= READABLE &&
       contrast(c, raised) >= READABLE,
   );
   const accentDeep = adjust(
@@ -104,16 +100,6 @@ export function buildPalette(hex: string): Record<string, string> {
     BLACK,
     (c) => contrast(mix(ink, c, 0.85), c) >= 5.5,
   );
-  const planTo = mix(planFrom, bg, 0.25);
-
-  // The glow sits behind headings and the translucent header buttons.
-  const glow = adjust(accent, BLACK, (c) => {
-    const lit = mix(c, bg, 0.6);
-    return (
-      contrast(mix(ink, lit, 0.8), lit) >= READABLE &&
-      contrast(ink, mix(WHITE, lit, 0.1)) >= READABLE
-    );
-  });
 
   return {
     "--t-bg": toHex(bg),
@@ -129,9 +115,5 @@ export function buildPalette(hex: string): Record<string, string> {
     "--t-accent-deep": toHex(accentDeep),
     "--t-danger": "#ff8a80",
     "--t-plan-from": toHex(planFrom),
-    "--t-plan-to": toHex(planTo),
-    "--t-glow-1": toRgba(glow, 0.5),
-    "--t-glow-2": toRgba(mix(glow, BLACK, 0.7), 0.22),
-    "--t-glow-3": toRgba(mix(glow, BLACK, 0.65), 0.45),
   };
 }

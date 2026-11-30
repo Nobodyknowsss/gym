@@ -214,7 +214,7 @@ function WorkoutForm({
     <main className="pb-[max(var(--spacing-safe-b),1.5rem)] md:mx-auto md:max-w-xl">
       <form onSubmit={submit} noValidate autoComplete="off">
         {/* Save sits at the top so the iPhone keyboard never covers it. */}
-        <header className="glow glow-header sticky top-safe-t z-10 -mx-(--gutter) grid grid-cols-[5rem_1fr_5rem] items-center px-(--gutter) py-3">
+        <header className="sticky top-safe-t z-10 -mx-(--gutter) bg-bg grid grid-cols-[5rem_1fr_5rem] items-center px-(--gutter) py-3">
           <button
             type="button"
             onClick={onCancel}

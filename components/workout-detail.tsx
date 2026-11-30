@@ -75,7 +75,7 @@ export function WorkoutDetail({
 
   return (
     <main className="flex min-h-[calc(100dvh-var(--spacing-safe-t))] flex-col pb-[max(var(--spacing-safe-b),1rem)] md:mx-auto md:max-w-xl">
-      <header className="glow glow-header sticky top-safe-t z-10 -mx-(--gutter) flex items-center justify-between px-(--gutter) py-3">
+      <header className="sticky top-safe-t z-10 -mx-(--gutter) bg-bg flex items-center justify-between px-(--gutter) py-3">
         <button
           type="button"
           aria-label="Back"

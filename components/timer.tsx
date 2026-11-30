@@ -2,19 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  ALARM_SOUNDS,
-  ALERT_MODES,
-  allowNotifications,
-  canVibrate,
-  setAlarmSound,
-  setAlertMode,
-  setBackground,
-  useAlarmSound,
-  useAlertMode,
-  useBackground,
-  useNotifyPermission,
-} from "@/lib/alarm";
-import {
   formatSeconds,
   pauseTimer,
   resetTimer,
@@ -165,120 +152,8 @@ export function Timer({ today }: { today: string }) {
             </button>
           </>
         )}
-        <AlarmOptions />
       </div>
     </MenuScreen>
-  );
-}
-
-function AlarmOptions() {
-  const mode = useAlertMode();
-  const sound = useAlarmSound();
-
-  return (
-    <section className="mt-8">
-      <h2 className="text-xl font-bold">When time is up</h2>
-      <div
-        role="group"
-        aria-label="When time is up"
-        className="mt-3 grid grid-cols-3 gap-2"
-      >
-        {ALERT_MODES.map(({ id, name }) => (
-          <Choice
-            key={id}
-            label={name}
-            selected={id === mode}
-            onSelect={() => setAlertMode(id)}
-          />
-        ))}
-      </div>
-      {mode !== "sound" && <VibrationHelp />}
-
-      {mode !== "vibrate" && (
-        <>
-          <h3 className="mt-5 text-ink/85">Sound</h3>
-          <div
-            role="group"
-            aria-label="Sound"
-            className="mt-2 grid grid-cols-3 gap-2"
-          >
-            {ALARM_SOUNDS.map(({ id, name }) => (
-              <Choice
-                key={id}
-                label={name}
-                selected={id === sound}
-                onSelect={() => setAlarmSound(id)}
-              />
-            ))}
-          </div>
-        </>
-      )}
-
-      <BackgroundSwitch />
-    </section>
-  );
-}
-
-/** Phones without vibration for web apps vibrate through a notification instead. */
-function VibrationHelp() {
-  const permission = useNotifyPermission();
-
-  if (permission === "default") {
-    return (
-      <div className="surface mt-3 rounded-[28px] p-4">
-        <p className="text-[15px] text-muted">
-          {canVibrate()
-            ? "To vibrate while you use other apps, allow notifications."
-            : "iPhone vibrates through a notification, so allow notifications."}
-        </p>
-        <button
-          type="button"
-          onClick={() => void allowNotifications()}
-          className="mt-3 min-h-12 w-full rounded-full bg-accent font-semibold text-on-accent transition-opacity active:opacity-80"
-        >
-          Turn on vibration
-        </button>
-      </div>
-    );
-  }
-
-  const text =
-    permission === "denied"
-      ? "Vibration is blocked. Allow notifications for this app in your phone’s Settings."
-      : permission === "unsupported" && !canVibrate()
-        ? "To get vibration, open the app from your Home Screen."
-        : "";
-  return text ? <p className="mt-2 text-[15px] text-muted">{text}</p> : null;
-}
-
-function BackgroundSwitch() {
-  const on = useBackground();
-
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => setBackground(!on)}
-      className="surface mt-5 flex w-full items-center gap-4 rounded-[28px] p-4 text-left"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-[17px] font-semibold">
-          Ring in other apps
-        </span>
-        <span className="block text-[15px] text-muted">
-          Pauses your music while the timer runs
-        </span>
-      </span>
-      <span
-        aria-hidden
-        className={`flex h-8 w-13 shrink-0 items-center rounded-full p-1 transition-colors duration-200 ${
-          on ? "justify-end bg-accent" : "justify-start bg-raised"
-        }`}
-      >
-        <span className="size-6 rounded-full bg-white" />
-      </span>
-    </button>
   );
 }
 
@@ -340,7 +215,7 @@ export function TimerAlert() {
   return (
     <div
       role="alert"
-      className="fixed inset-x-(--gutter) top-[calc(var(--spacing-safe-t)+0.5rem)] z-40 mx-auto flex max-w-md items-center gap-2 rounded-[28px] border border-accent bg-bar p-3 pl-5 shadow-[0_8px_30px_rgb(0_0_0/0.5)]"
+      className="fixed inset-x-(--gutter) top-[calc(var(--spacing-safe-t)+0.5rem)] z-40 mx-auto flex max-w-md items-center gap-2 rounded-[28px] border border-accent bg-bar p-3 pl-5"
     >
       <p className="min-w-0 flex-1">
         <span className="block text-[17px] font-semibold">Time’s up</span>

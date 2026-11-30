@@ -16,10 +16,6 @@
   --t-accent-deep: #ac44b2;
   --t-danger: #ff8a80;
   --t-plan-from: #6d2f70;
-  --t-plan-to: #281728;
-  --t-glow-1: rgb(212 83 219 / 0.5);
-  --t-glow-2: rgb(148 58 153 / 0.22);
-  --t-glow-3: rgb(138 54 142 / 0.45);
 }
 
 [data-theme="lime"] {
@@ -36,10 +32,6 @@
   --t-accent-deep: #00881a;
   --t-danger: #ff8a80;
   --t-plan-from: #084914;
-  --t-plan-to: #0c1e0f;
-  --t-glow-1: rgb(0 159 30 / 0.5);
-  --t-glow-2: rgb(0 111 21 / 0.22);
-  --t-glow-3: rgb(0 103 20 / 0.45);
 }
 
 [data-theme="red"] {
@@ -56,10 +48,6 @@
   --t-accent-deep: #c42000;
   --t-danger: #ffb3a7;
   --t-plan-from: #5e2216;
-  --t-plan-to: #24120f;
-  --t-glow-1: rgb(212 65 36 / 0.5);
-  --t-glow-2: rgb(148 45 25 / 0.22);
-  --t-glow-3: rgb(138 42 24 / 0.45);
 }
 
 @theme inline {
@@ -77,7 +65,6 @@
   --color-accent-deep: var(--t-accent-deep);
   --color-danger: var(--t-danger);
   --color-plan-from: var(--t-plan-from);
-  --color-plan-to: var(--t-plan-to);
 }
 
 @theme {
@@ -150,42 +137,8 @@
   }
 }
 
-/*
-  The colored light at the top of every screen. Sized to the viewport and centered,
-  so the page, the status bar strip and sticky headers all paint the same picture
-  and line up with no visible seam.
-*/
-@utility glow {
-  background-color: var(--t-bg);
-  background-image:
-    radial-gradient(
-      75% 80% at 88% -8%,
-      var(--t-glow-1),
-      var(--t-glow-2) 45%,
-      transparent 75%
-    ),
-    radial-gradient(
-      60% 70% at 8% -6%,
-      var(--t-glow-3),
-      transparent 72%
-    );
-  background-size: 100vw 400px;
-  background-position: 50% 0;
-  background-repeat: no-repeat;
-}
-
-/* Same light, for headers that start below the status bar. */
-@utility glow-header {
-  background-position: 50% calc(-1 * var(--spacing-safe-t));
-}
-
-/* Soft tinted card surface. */
+/* Flat card. */
 @utility surface {
   border: 1px solid var(--t-line);
   background-color: var(--t-card);
-  background-image: linear-gradient(
-    150deg,
-    rgb(255 255 255 / 0.06),
-    transparent 60%
-  );
 }
